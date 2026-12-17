@@ -6,7 +6,7 @@ Data kommer fra Leetify Public API og, valgfrit, Steam Web API.
 
 ## Installation
 
-Kør `CS2-Stats-Setup-1.3.0.exe`. Standardplaceringen afhænger af dine rettigheder:
+Kør `CS2-Stats-Setup-1.4.0.exe`. Standardplaceringen afhænger af dine rettigheder:
 
 - **Administrator:** Windows beder om tilladelse, og programmet installeres for alle brugere i
   `C:\Program Files\CS2 Stats`.
@@ -27,11 +27,11 @@ Meddelelsen kommer fra SmartScreen. Den vises, fordi filen er hentet fra interne
 ikke er signeret og ikke har noget omdømme hos Microsoft. Du har tre muligheder:
 
 **1. Fjern blokeringen (gratis, til eget brug)**
-Højreklik på `CS2-Stats-Setup-1.3.0.exe`, vælg **Egenskaber**, sæt flueben i
+Højreklik på `CS2-Stats-Setup-1.4.0.exe`, vælg **Egenskaber**, sæt flueben i
 **Fjern blokering** og tryk OK. Du kan også bruge PowerShell:
 
 ```powershell
-Unblock-File "$env:USERPROFILE\Downloads\CS2-Stats-Setup-1.3.0.exe"
+Unblock-File "$env:USERPROFILE\Downloads\CS2-Stats-Setup-1.4.0.exe"
 ```
 
 Herefter starter installationen uden den blå meddelelse. Det samme sker, hvis du selv
@@ -57,7 +57,7 @@ Bruger du Azure Artifact Signing, sætter du i stedet `AZURE_SIGN_ENDPOINT`,
 
 **3. Udrul via Intune (skole/arbejde)**
 Pak installationen som en Win32-app (`.intunewin`), så installeres den uden SmartScreen
-på administrerede pc'er. Stille installation: `CS2-Stats-Setup-1.3.0.exe /S`.
+på administrerede pc'er. Stille installation: `CS2-Stats-Setup-1.4.0.exe /S`.
 
 ## Byg selv på Windows
 
@@ -87,4 +87,8 @@ på vennens tal fra jeres fælles kampe (fra dine Leetify-data) og på Steams of
 - **Steam Web API-nøgle** (gratis, steamcommunity.com/dev/apikey) bruges til
   Weapons-fanen, livstidstal pr. map og avatarer. På Steam-profilen skal
   *Privatliv → Spildetaljer* stå til **Offentlig**.
+- **Kortbilleder** hentes, når de vises, fra det offentlige GitHub-repo
+  [MurkyYT/cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons), der opdateres automatisk
+  fra spillets filer. Billederne tilhører Valve og er ikke en del af denne app. Uden internet
+  eller for gamle maps vises en farveflade i stedet.
 - Nøglerne gemmes kun lokalt og sendes kun til Leetify og Steam.

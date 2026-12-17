@@ -315,15 +315,83 @@
   }
 
   // ---------- MAPS ----------
+  // Kortbilleder hentes ved visning fra MurkyYT/cs2-map-icons (opdateres automatisk fra Valves spilfiler).
+  // Billederne er Valves; de ligger ikke i appen. Mangler et billede, vises farvefladen i stedet.
+  const MAPIMG = 'https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main/images';
+  const HAS_IMG = new Set('ar_baggage ar_pool_day ar_shoots_night ar_shoots cs_agency cs_alpine cs_italy cs_office cs_shelter de_ancient_night de_ancient de_anubis de_assembly de_basalt de_boulder de_brewery de_cache de_canals de_cbble de_debris de_dogtown de_dust2 de_dust de_edin de_eldorado de_fachwerk de_golden de_grail de_inferno de_jura de_lake de_memento de_mills de_mirage de_nuke de_overpass de_palacio de_palais de_poseidon de_rooftop de_sanctum de_stronghold de_sugarcane de_thera de_train de_transit de_vertigo de_warden de_whistle'.split(' '));
+  const mapFull = (m) => { const k = String(m || '').toLowerCase(); if (HAS_IMG.has(k)) return k; for (const p of ['de_', 'cs_', 'ar_']) if (HAS_IMG.has(p + k)) return p + k; return null; };
+  const mapPic = (m) => { const f = mapFull(m); return f ? `${MAPIMG}/thumbs/${f}_png.png` : null; };
+  const mapIco = (m) => { const f = mapFull(m); return f ? `${MAPIMG}/${f}.png` : null; };
+  // Billede med farveflade bagved (vises hvis billedet ikke kan hentes)
+  const mapBgImg = (m, shade = 0.35) => { const u = mapPic(m); return u ? `linear-gradient(rgba(10,12,18,${shade}),rgba(10,12,18,${shade + 0.3})), url('${u}') center/cover, ${mapBg(m)}` : mapBg(m); };
+  const mapThumb = (m) => `<span class="map-thumb${mapPic(m) ? ' has-img' : ''}" style="background:${mapPic(m) ? `url('${mapPic(m)}') center/cover, ${mapBg(m)}` : mapBg(m)}"></span>`;
+
+  function steamMapRows() {
+    const s = state.data.steamStats;
+    if (!s) return [];
+    return Object.keys(s).filter((k) => k.startsWith('total_rounds_map_')).map((k) => {
+      const m = k.replace('total_rounds_map_', ''), rounds = s[k], wins = s['total_wins_map_' + m] || 0;
+      return { m, rounds, wins, wr: rounds ? (wins / rounds) * 100 : 0 };
+    }).filter((r) => r.rounds > 0).sort((a, b) => b.rounds - a.rounds);
+  }
+  const sameMap = (a, b) => mapKey(a) === mapKey(b);
+
+  function mapFocusPanel(map, ms, comp) {
+    const a = agg(ms);
+    const ico = mapIco(map);
+    const steam = steamMapRows().find((r) => sameMap(r.m, map));
+    const ctR = ms.map((m) => m.my.ct_leetify_rating).filter(Number.isFinite), tR = ms.map((m) => m.my.t_leetify_rating).filter(Number.isFinite);
+    const avg = (l) => (l.length ? (l.reduce((x, y) => x + y, 0) / l.length) * state.rFactor : NaN);
+    const big = (lbl, val, cls = '', sub = '') => `<div class="mf-stat"><b class="${cls}">${val}</b><span>${lbl}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    const recent = ms.slice(0, 8);
+    const chart = ms.length >= 2 ? Charts.lineChart(ms.slice().reverse().map((m) => ({ v: m.rating, label: shortDate(m.date), tip: `${dateFmt(m.date)} · ${m.myS}:${m.opS}` })), { zero: true, height: 170, fmt: (v) => signed(v, 1), colorFn: (v) => (v >= 0 ? '#22c55e' : '#ef4444') }) : '';
+    return `<div class="map-focus">
+      <div class="mf-banner" style="background:${mapBgImg(map, 0.15)}">
+        <button class="mf-close" data-mapfocus="" title="Luk">×</button>
+        <div class="mf-title">${ico ? `<img src="${esc(ico)}" alt="">` : ''}<div><h2>${esc(mapName(map))}</h2>
+          <div class="mf-sub">${a.n ? `${a.n} kampe` : 'Ingen kampe med de valgte filtre'}${comp[map] ? ' · ' + esc(COMP[comp[map]] || comp[map]) : ''}</div></div></div>
+        ${a.n ? `<div class="mf-wr"><b>${num(a.wr, 0)} %</b><span>win rate</span></div>` : ''}
+      </div>
+      ${a.n ? `<div class="mf-body">
+        <div class="mf-wl"><span><b class="win">${a.w}</b> sejre · <b class="tie">${a.t}</b> uafgjort · <b class="loss">${a.l}</b> tab</span></div>
+        <div class="wl-bar big"><i class="w" style="width:${(a.w / a.n) * 100}%"></i><i class="t" style="width:${(a.t / a.n) * 100}%"></i><i class="l" style="width:${(a.l / a.n) * 100}%"></i></div>
+        <div class="mf-stats">
+          ${big('K/D', num(a.kd, 2), kdClass(a.kd), `${num(a.k)} / ${num(a.d)}`)}
+          ${big('ADR', num(a.adr, 1))}
+          ${big('HS %', num(a.hs, 1) + ' %')}
+          ${big('Rating', signed(a.rating), ratingCls(a.rating))}
+          ${big('Kills pr. runde', num(a.rounds ? a.k / a.rounds : NaN, 2))}
+          ${big('CT rating', signed(avg(ctR)), ratingCls(avg(ctR)))}
+          ${big('T rating', signed(avg(tR)), ratingCls(avg(tR)))}
+          ${big('3K+', num(a.m3 + a.m4 + a.m5), '', a.m5 ? `${a.m5} ace` : '')}
+        </div>
+        <div class="grid g2" style="margin-top:16px;align-items:start">
+          <div class="chart-box"><div class="chart-head"><h3>Rating pr. kamp på ${esc(mapName(map))}</h3></div>${chart || '<div class="empty" style="padding:30px">Kun én kamp</div>'}</div>
+          <div class="box" style="padding:6px 6px 0"><table><thead><tr><th class="result-strip"></th><th>Dato</th><th class="num">Resultat</th><th class="num">K–D–A</th><th class="num">ADR</th><th class="num">Rating</th></tr></thead><tbody>
+            ${recent.map((m) => `<tr><td class="result-strip ${m.outcome}"></td><td>${dateFmt(m.date)}</td><td class="num"><b class="${m.outcome}">${m.myS} : ${m.opS}</b></td><td class="num">${m.k}–${m.d}–${m.a}</td><td class="num">${num(m.adr, 0)}</td><td class="num ${ratingCls(m.rating)}">${signed(m.rating)}</td></tr>`).join('')}
+          </tbody></table></div>
+        </div>` : '<div class="mf-body">'}
+        ${steam ? `<div class="mf-steam">Livstid på Steam: <b>${num(steam.rounds)}</b> runder spillet · <b>${num(steam.wins)}</b> vundet · <b>${num(steam.wr, 1)} %</b> vundne runder</div>` : ''}
+      </div>
+    </div>`;
+  }
+
   function tabMaps() {
     const list = filtered({ ignoreMap: true });
     const by = {};
     for (const m of list) (by[m.map] ||= []).push(m);
     const comp = Object.fromEntries((state.data.profile?.ranks?.competitive || []).map((c) => [c.map_name, c.rank]));
     const cards = Object.entries(by).map(([map, ms]) => ({ map, a: agg(ms) })).sort((x, y) => y.a.n - x.a.n);
-    let html = cards.length ? `<div class="grid g3">${cards.map(({ map, a }) => `
-      <div class="map-card">
-        <div class="map-banner" style="background:${mapBg(map)}"><span>${esc(mapName(map))}</span><small>${a.n} kampe${comp[map] ? ' · ' + esc(COMP[comp[map]] || comp[map]) : ''}</small></div>
+    let html = '';
+    if (state.focusMap) {
+      const key = Object.keys(by).find((m) => sameMap(m, state.focusMap)) || state.focusMap;
+      html += mapFocusPanel(key, by[key] || [], comp);
+    } else if (cards.length) {
+      html += `<p class="muted" style="font-size:12px;margin:0 0 12px">Klik på et map for at se det stort med flere detaljer.</p>`;
+    }
+    html += cards.length ? `<div class="grid g3">${cards.map(({ map, a }) => `
+      <div class="map-card${state.focusMap && sameMap(state.focusMap, map) ? ' selected' : ''}" data-mapfocus="${esc(map)}">
+        <div class="map-banner" style="background:${mapBgImg(map)}"><span>${esc(mapName(map))}</span><small>${a.n} kampe${comp[map] ? ' · ' + esc(COMP[comp[map]] || comp[map]) : ''}</small></div>
         <div class="map-body">
           <div style="display:flex;justify-content:space-between;font-size:13px"><span><b class="win">${a.w}</b> V · <b class="tie">${a.t}</b> U · <b class="loss">${a.l}</b> T</span><b>${num(a.wr, 0)} %</b></div>
           <div class="wl-bar"><i class="w" style="width:${(a.w / a.n) * 100}%"></i><i class="t" style="width:${(a.t / a.n) * 100}%"></i><i class="l" style="width:${(a.l / a.n) * 100}%"></i></div>
@@ -335,16 +403,10 @@
           </div>
         </div>
       </div>`).join('')}</div>` : `<div class="empty">Ingen kampe med de valgte filtre.</div>`;
-    const s = state.data.steamStats;
-    if (s) {
-      const rows = Object.keys(s).filter((k) => k.startsWith('total_rounds_map_')).map((k) => {
-        const m = k.replace('total_rounds_map_', ''), rounds = s[k], wins = s['total_wins_map_' + m] || 0;
-        return { m, rounds, wins, wr: rounds ? (wins / rounds) * 100 : 0 };
-      }).filter((r) => r.rounds > 0).sort((a, b) => b.rounds - a.rounds);
-      if (rows.length) html += `<div class="section-title">Livstid pr. map (Steam – runder)</div>
+    const rows = steamMapRows();
+    if (rows.length) html += `<div class="section-title">Livstid pr. map (Steam – runder)</div>
         <div class="box" style="padding:6px"><table><thead><tr><th>Map</th><th class="num">Runder spillet</th><th class="num">Runder vundet</th><th class="num">Vundne runder %</th><th style="width:35%"></th></tr></thead>
-        <tbody>${rows.map((r) => `<tr><td><div class="map-cell"><span class="map-thumb" style="background:${mapBg(r.m)}"></span>${esc(mapName(r.m))}</div></td><td class="num">${num(r.rounds)}</td><td class="num">${num(r.wins)}</td><td class="num">${num(r.wr, 1)} %</td><td><div class="bar" style="margin:0"><i style="width:${r.wr}%;background:${r.wr >= 50 ? '#22c55e' : '#ef4444'}"></i></div></td></tr>`).join('')}</tbody></table></div>`;
-    }
+        <tbody>${rows.map((r) => `<tr class="row${state.focusMap && sameMap(state.focusMap, r.m) ? ' sel' : ''}" data-mapfocus="${esc(r.m)}"><td><div class="map-cell">${mapThumb(r.m)}${esc(mapName(r.m))}</div></td><td class="num">${num(r.rounds)}</td><td class="num">${num(r.wins)}</td><td class="num">${num(r.wr, 1)} %</td><td><div class="bar" style="margin:0"><i style="width:${r.wr}%;background:${r.wr >= 50 ? '#22c55e' : '#ef4444'}"></i></div></td></tr>`).join('')}</tbody></table></div>`;
     return html;
   }
 
@@ -379,7 +441,7 @@
         const kd = m.d ? m.k / m.d : m.k, diff = m.k - m.d;
         const open = state.openMatch === m.id;
         return `<tr class="row" data-match="${esc(m.id)}"><td class="result-strip ${m.outcome}"></td>
-          <td><div class="map-cell"><span class="map-thumb" style="background:${mapBg(m.map)}">${esc(mapKey(m.map).slice(0, 4))}</span>${esc(mapName(m.map))}${m.raw.has_banned_player ? ' <span class="flag" title="Spiller i kampen er bannet">⚠</span>' : ''}</div></td>
+          <td><div class="map-cell">${mapThumb(m.map)}${esc(mapName(m.map))}${m.raw.has_banned_player ? ' <span class="flag" title="Spiller i kampen er bannet">⚠</span>' : ''}</div></td>
           <td>${dateFmt(m.date)} <span class="muted">${m.date.toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}</span></td>
           <td><span class="src-tag">${esc(srcName(m.source))}</span></td>
           <td class="num"><b class="${m.outcome}">${m.myS} : ${m.opS}</b></td>
@@ -676,6 +738,7 @@
     state.friends.forEach((f) => { if (f.steamOnly) f.matches = processMatches(d.matches, f.id, state.rFactor); });
     if (!friendsLoaded) { friendsLoaded = true; const saved = (await window.api.getSettings()).friends || []; for (const fid of saved) if (fid !== d.id) addFriend(fid, { persist: false }); }
     state.openMatch = null;
+    state.focusMap = null;
     $('#warnings').textContent = (res.warnings || []).join('  ·  ');
     setStatus(null);
     renderHeader();
@@ -706,6 +769,14 @@
       const cur = state.sort[grp] || {};
       state.sort[grp] = { key, dir: cur.key === key ? -cur.dir : key === 'name' ? 1 : -1 };
       render(); return;
+    }
+    const mf = e.target.closest('[data-mapfocus]');
+    if (mf) {
+      const v = mf.dataset.mapfocus;
+      state.focusMap = v && !(state.focusMap && sameMap(state.focusMap, v)) ? v : null;
+      render();
+      if (state.focusMap) $('#main').scrollTo({ top: $('#panel').offsetTop - 10, behavior: 'smooth' });
+      return;
     }
     const af = e.target.closest('[data-addfriend]');
     if (af) { e.stopPropagation(); addFriend(af.dataset.addfriend); return; }
