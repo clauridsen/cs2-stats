@@ -277,3 +277,14 @@ tr.row.sel td { background: rgba(59,130,246,.10); }
 .mf-stat small { display: block; font-size: 11px; color: var(--dim); margin-top: 2px; }
 .mf-steam { margin-top: 14px; font-size: 13px; color: var(--muted); background: var(--card); border-radius: 8px; padding: 10px 12px; }
 .mf-steam b { color: var(--text); }
+
+/* ---------- map-vælger ---------- */
+.map-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 12px; scrollbar-width: thin; }
+.ms-item { flex: none; width: 118px; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 0 0 7px; cursor: pointer; color: var(--text); text-align: left; overflow: hidden; font: inherit; transition: border-color .12s, transform .12s; }
+.ms-item:hover { border-color: #3a4357; transform: translateY(-1px); }
+.ms-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ms-img { display: block; height: 58px; filter: saturate(.85) brightness(.8); }
+.ms-item.active .ms-img, .ms-item:hover .ms-img { filter: none; }
+.ms-name { display: block; font-size: 12px; font-weight: 700; padding: 6px 8px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-sub { display: block; font-size: 11px; color: var(--muted); padding: 0 8px; }
+.mf-stats.four { grid-template-columns: repeat(4, 1fr); }

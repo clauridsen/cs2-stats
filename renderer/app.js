@@ -349,8 +349,8 @@
       <div class="mf-banner" style="background:${mapBgImg(map, 0.15)}">
         <button class="mf-close" data-mapfocus="" title="Luk">×</button>
         <div class="mf-title">${ico ? `<img src="${esc(ico)}" alt="">` : ''}<div><h2>${esc(mapName(map))}</h2>
-          <div class="mf-sub">${a.n ? `${a.n} kampe` : 'Ingen kampe med de valgte filtre'}${comp[map] ? ' · ' + esc(COMP[comp[map]] || comp[map]) : ''}</div></div></div>
-        ${a.n ? `<div class="mf-wr"><b>${num(a.wr, 0)} %</b><span>win rate</span></div>` : ''}
+          <div class="mf-sub">${a.n ? `${a.n} kampe` : steam ? `${num(steam.rounds)} runder spillet (Steam)` : 'Ingen data for dette map'}${comp[map] ? ' · ' + esc(COMP[comp[map]] || comp[map]) : ''}</div></div></div>
+        ${a.n ? `<div class="mf-wr"><b>${num(a.wr, 0)} %</b><span>win rate</span></div>` : steam ? `<div class="mf-wr"><b>${num(steam.wr, 0)} %</b><span>vundne runder (Steam)</span></div>` : ''}
       </div>
       ${a.n ? `<div class="mf-body">
         <div class="mf-wl"><span><b class="win">${a.w}</b> sejre · <b class="tie">${a.t}</b> uafgjort · <b class="loss">${a.l}</b> tab</span></div>
@@ -370,10 +370,35 @@
           <div class="box" style="padding:6px 6px 0"><table><thead><tr><th class="result-strip"></th><th>Dato</th><th class="num">Resultat</th><th class="num">K–D–A</th><th class="num">ADR</th><th class="num">Rating</th></tr></thead><tbody>
             ${recent.map((m) => `<tr><td class="result-strip ${m.outcome}"></td><td>${dateFmt(m.date)}</td><td class="num"><b class="${m.outcome}">${m.myS} : ${m.opS}</b></td><td class="num">${m.k}–${m.d}–${m.a}</td><td class="num">${num(m.adr, 0)}</td><td class="num ${ratingCls(m.rating)}">${signed(m.rating)}</td></tr>`).join('')}
           </tbody></table></div>
-        </div>` : '<div class="mf-body">'}
-        ${steam ? `<div class="mf-steam">Livstid på Steam: <b>${num(steam.rounds)}</b> runder spillet · <b>${num(steam.wins)}</b> vundet · <b>${num(steam.wr, 1)} %</b> vundne runder</div>` : ''}
+        </div>` : `<div class="mf-body">
+        ${steam ? `<div class="mf-stats four">
+          ${big('Runder spillet', num(steam.rounds))}
+          ${big('Runder vundet', num(steam.wins), 'pos')}
+          ${big('Runder tabt', num(steam.rounds - steam.wins), 'neg')}
+          ${big('Vundne runder', num(steam.wr, 1) + ' %', steam.wr >= 50 ? 'pos' : 'neg')}
+        </div>
+        <div class="wl-bar big" style="margin-top:14px"><i class="w" style="width:${steam.wr}%"></i><i class="l" style="width:${100 - steam.wr}%"></i></div>` : ''}
+        <p class="muted" style="font-size:12px;margin:10px 0 0">Ingen Leetify-kampe på ${esc(mapName(map))} med de valgte filtre. Tallene ovenfor er dine livstidstal fra Steam (runder, ikke kampe).</p>`}
+        ${steam && a.n ? `<div class="mf-steam">Livstid på Steam: <b>${num(steam.rounds)}</b> runder spillet · <b>${num(steam.wins)}</b> vundet · <b>${num(steam.wr, 1)} %</b> vundne runder</div>` : ''}
       </div>
     </div>`;
+  }
+
+  // Smal vælger med alle maps (Leetify-kampe + Steam), vises når et map er valgt
+  function mapStrip(by) {
+    const steam = steamMapRows();
+    const keys = [];
+    const push = (m) => { if (!keys.some((k) => sameMap(k, m))) keys.push(m); };
+    Object.keys(by).sort((x, y) => by[y].length - by[x].length).forEach(push);
+    steam.forEach((r) => push(r.m));
+    return `<div class="map-strip">${keys.map((m) => {
+      const n = (by[Object.keys(by).find((k) => sameMap(k, m))] || []).length;
+      const st = steam.find((r) => sameMap(r.m, m));
+      const sub = n ? `${n} kampe` : st ? `${num(st.rounds)} runder` : '';
+      return `<button class="ms-item${sameMap(state.focusMap, m) ? ' active' : ''}" data-mapfocus="${esc(m)}" title="${esc(mapName(m))}">
+        <span class="ms-img" style="background:${mapPic(m) ? `url('${mapPic(m)}') center/cover, ${mapBg(m)}` : mapBg(m)}"></span>
+        <span class="ms-name">${esc(mapName(m))}</span><span class="ms-sub">${sub}</span></button>`;
+    }).join('')}</div>`;
   }
 
   function tabMaps() {
@@ -385,11 +410,11 @@
     let html = '';
     if (state.focusMap) {
       const key = Object.keys(by).find((m) => sameMap(m, state.focusMap)) || state.focusMap;
-      html += mapFocusPanel(key, by[key] || [], comp);
-    } else if (cards.length) {
+      html += mapStrip(by) + mapFocusPanel(key, by[key] || [], comp);
+    } else if (cards.length || steamMapRows().length) {
       html += `<p class="muted" style="font-size:12px;margin:0 0 12px">Klik på et map for at se det stort med flere detaljer.</p>`;
     }
-    html += cards.length ? `<div class="grid g3">${cards.map(({ map, a }) => `
+    if (!state.focusMap) html += cards.length ? `<div class="grid g3">${cards.map(({ map, a }) => `
       <div class="map-card${state.focusMap && sameMap(state.focusMap, map) ? ' selected' : ''}" data-mapfocus="${esc(map)}">
         <div class="map-banner" style="background:${mapBgImg(map)}"><span>${esc(mapName(map))}</span><small>${a.n} kampe${comp[map] ? ' · ' + esc(COMP[comp[map]] || comp[map]) : ''}</small></div>
         <div class="map-body">

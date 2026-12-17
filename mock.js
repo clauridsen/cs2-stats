@@ -78,6 +78,7 @@ function build(me) {
   const w = { ak47: 15200, m4a1: 9800, awp: 4200, deagle: 3100, glock: 2900, hkp2000: 2100, p250: 900, famas: 1200, galilar: 1300, mp9: 800, mac10: 700, ump45: 600, sg556: 500, aug: 450, ssg08: 650, p90: 400, tec9: 380, fiveseven: 300, elite: 120, nova: 200, xm1014: 180, knife: 420, hegrenade: 610, molotov: 230, taser: 40 };
   for (const [k, v] of Object.entries(w)) { steamStats['total_kills_' + k] = v; steamStats['total_shots_' + k] = Math.round(v * (5 + r() * 4)); steamStats['total_hits_' + k] = Math.round(v * (1.3 + r())); }
   for (const m of maps) { const rds = Math.round(3000 + r() * 9000); steamStats['total_rounds_map_' + m] = rds; steamStats['total_wins_map_' + m] = Math.round(rds * (0.47 + r() * 0.08)); }
+  steamStats.total_rounds_map_cs_office = 790; steamStats.total_wins_map_cs_office = 455;
   const summaries = {};
   for (const f of friends) summaries[f] = { name: fn[f], avatar: null };
   return { id: me, profile, matches, basic: { name: isMain ? 'christianlanzo' : 'ML', avatar: null }, steamStats, summaries, hasSteamKey: true };
