@@ -152,6 +152,14 @@ Section "Install"
   ${Else}
     !insertmacro WriteUninst HKCU
   ${EndIf}
+
+  ; Opdatering fra appen: /S /RELAUNCH -> start appen igen som den almindelige bruger
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/RELAUNCH" $R1
+  ${IfNot} ${Errors}
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXENAME}"'
+  ${EndIf}
 SectionEnd
 
 Function un.onInit

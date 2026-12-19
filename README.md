@@ -6,7 +6,7 @@ Data kommer fra Leetify Public API og, valgfrit, Steam Web API.
 
 ## Installation
 
-Kør `CS2-Stats-Setup-1.5.0.exe`. Standardplaceringen afhænger af dine rettigheder:
+Kør `CS2-Stats-Setup-1.6.0.exe`. Standardplaceringen afhænger af dine rettigheder:
 
 - **Administrator:** Windows beder om tilladelse, og programmet installeres for alle brugere i
   `C:\Program Files\CS2 Stats`.
@@ -27,11 +27,11 @@ Meddelelsen kommer fra SmartScreen. Den vises, fordi filen er hentet fra interne
 ikke er signeret og ikke har noget omdømme hos Microsoft. Du har tre muligheder:
 
 **1. Fjern blokeringen (gratis, til eget brug)**
-Højreklik på `CS2-Stats-Setup-1.5.0.exe`, vælg **Egenskaber**, sæt flueben i
+Højreklik på `CS2-Stats-Setup-1.6.0.exe`, vælg **Egenskaber**, sæt flueben i
 **Fjern blokering** og tryk OK. Du kan også bruge PowerShell:
 
 ```powershell
-Unblock-File "$env:USERPROFILE\Downloads\CS2-Stats-Setup-1.5.0.exe"
+Unblock-File "$env:USERPROFILE\Downloads\CS2-Stats-Setup-1.6.0.exe"
 ```
 
 Herefter starter installationen uden den blå meddelelse. Det samme sker, hvis du selv
@@ -57,7 +57,19 @@ Bruger du Azure Artifact Signing, sætter du i stedet `AZURE_SIGN_ENDPOINT`,
 
 **3. Udrul via Intune (skole/arbejde)**
 Pak installationen som en Win32-app (`.intunewin`), så installeres den uden SmartScreen
-på administrerede pc'er. Stille installation: `CS2-Stats-Setup-1.5.0.exe /S`.
+på administrerede pc'er. Stille installation: `CS2-Stats-Setup-1.6.0.exe /S`.
+
+## Opdateringer
+
+Appen tjekker ved start, om der findes en nyere udgivelse på
+[GitHub Releases](https://github.com/clauridsen/cs2-stats/releases). Er der det, vises et banner
+med **Opdater nu**: appen henter installationsprogrammet, tjekker størrelse og SHA-256, installerer
+stille og starter igen. Under **Indstillinger → Opdateringer** kan man også søge manuelt.
+
+**Ny version udgives sådan:** hæv `version` i `package.json`, skriv noter i
+`release-notes/<version>.md` og push til `main`. GitHub Actions (`.github/workflows/release.yml`)
+bygger så installationsprogrammet på Windows og opretter udgivelsen automatisk.
+Repoet skal være offentligt, for at appen kan læse udgivelserne uden login.
 
 ## Byg selv på Windows
 

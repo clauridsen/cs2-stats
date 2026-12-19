@@ -7,4 +7,8 @@ contextBridge.exposeInMainWorld('api', {
   loadFriend: (input) => ipcRenderer.invoke('friend:load', input),
   setFriends: (list) => ipcRenderer.invoke('friends:set', list),
   openExternal: (url) => ipcRenderer.invoke('open:external', url),
+  version: () => ipcRenderer.invoke('app:version'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  onUpdateProgress: (cb) => { const h = (_e, p) => cb(p); ipcRenderer.on('update:progress', h); return () => ipcRenderer.removeListener('update:progress', h); },
 });

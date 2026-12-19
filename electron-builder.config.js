@@ -16,7 +16,7 @@ module.exports = {
   productName: 'CS2 Stats',
   copyright: 'Christian',
   directories: { output: 'dist', buildResources: 'build' },
-  files: ['main.js', 'preload.js', 'mock.js', 'renderer/**/*', 'package.json'],
+  files: ['main.js', 'preload.js', 'updater.js', 'mock.js', 'renderer/**/*', 'package.json'],
   afterPack: onWindows ? undefined : './build/set-exe-icon.js',
   win: {
     target: [{ target: 'nsis', arch: ['x64'] }],

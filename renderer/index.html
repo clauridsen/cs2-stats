@@ -23,6 +23,7 @@
   </header>
 
   <main id="main">
+    <section id="updateBanner" class="update-banner hidden"></section>
     <section id="playerHeader" class="player-header hidden"></section>
 
     <section id="panel" class="panel hidden">
@@ -74,6 +75,12 @@
         <input id="steamKey" type="password" autocomplete="off" placeholder="32 tegn">
       </label>
       <p class="hint">Hent en gratis nøgle på <a href="https://steamcommunity.com/dev/apikey" target="_blank">steamcommunity.com/dev/apikey</a>. Skriv fx <code>localhost</code> som domæne. Del aldrig nøglen med andre.</p>
+      <div class="upd-sec">
+        <h3>Opdateringer</h3>
+        <div class="upd-row"><span>Du har version <b id="verLabel">–</b></span>
+          <button type="button" id="checkUpdBtn" class="btn">Søg efter opdatering</button></div>
+        <div id="updStatus" class="hint"></div>
+      </div>
       <div class="dlg-actions">
         <button value="cancel" class="btn">Annuller</button>
         <button id="saveSettings" value="save" class="btn primary">Gem</button>

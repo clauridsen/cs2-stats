@@ -849,6 +849,7 @@
   async function openSettings() {
     const s = await window.api.getSettings();
     $('#myIdInput').value = s.myId || '';
+    $('#updStatus').textContent = '';
     $('#leetifyKey').value = s.leetifyKey || '';
     $('#steamKey').value = s.steamKey || '';
     $('#settingsDlg').showModal();
@@ -862,6 +863,62 @@
     else if (state.data) load(state.data.id);
     else if (state.myId) load(state.myId);
   });
+
+  // ---------- opdateringer ----------
+  const upd = { info: null, dismissed: false, installing: false };
+  const notesHtml = (t) => esc(String(t || '').trim()).replace(/^#+\s*/gm, '').replace(/^[-*]\s+/gm, '• ');
+  function renderUpdateBanner() {
+    const el = $('#updateBanner'), i = upd.info;
+    if (!i?.available || upd.dismissed) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    el.innerHTML = `<div class="ub-icon">⬆</div>
+      <div class="ub-text"><b>Version ${esc(i.latest)} er klar</b> <span class="muted">– du har ${esc(i.current)}</span>
+        ${i.notes ? `<details><summary>Se hvad der er nyt</summary><div class="ub-notes">${notesHtml(i.notes)}</div></details>` : ''}
+        <div class="ub-progress hidden"><div class="bar"><i id="ubBar" style="width:0%"></i></div><span id="ubText"></span></div>
+      </div>
+      <div class="ub-actions">
+        <button class="btn primary" data-upd="install">Opdater nu</button>
+        <button class="btn" data-upd="later">Senere</button>
+      </div>`;
+  }
+  async function checkUpdates(manual) {
+    const st = $('#updStatus');
+    if (manual) { st.textContent = 'Søger efter opdateringer …'; $('#checkUpdBtn').disabled = true; }
+    const r = await window.api.checkUpdate();
+    if (manual) $('#checkUpdBtn').disabled = false;
+    if (!r.ok) { if (manual) st.textContent = r.error; return; }
+    upd.info = r;
+    if (r.available) {
+      upd.dismissed = false; renderUpdateBanner();
+      if (manual) st.innerHTML = `Version <b>${esc(r.latest)}</b> er klar. Tryk <b>Opdater nu</b> i banneret øverst.`;
+    } else if (manual) st.textContent = r.note || `Du har den nyeste version (${r.current}).`;
+  }
+  async function installUpdate() {
+    if (upd.installing) return;
+    upd.installing = true;
+    const box = $('#updateBanner');
+    box.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    box.querySelector('.ub-progress')?.classList.remove('hidden');
+    const off = window.api.onUpdateProgress((p) => {
+      if (p.phase === 'download') { $('#ubBar').style.width = p.percent + '%'; $('#ubText').textContent = `Henter opdatering … ${p.percent} %`; }
+      if (p.phase === 'install') { $('#ubBar').style.width = '100%'; $('#ubText').textContent = 'Installerer … appen lukker og starter igen om et øjeblik. Godkend, hvis Windows spørger.'; }
+    });
+    const r = await window.api.installUpdate();
+    if (!r.ok) {
+      off(); upd.installing = false;
+      box.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      $('#ubText').textContent = 'Fejl: ' + r.error;
+    } else if (r.opened) { off(); upd.installing = false; $('#ubText').textContent = 'Udgivelsessiden er åbnet i din browser.'; }
+  }
+  $('#updateBanner').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-upd]');
+    if (!b) return;
+    if (b.dataset.upd === 'install') installUpdate();
+    if (b.dataset.upd === 'later') { upd.dismissed = true; renderUpdateBanner(); }
+  });
+  $('#checkUpdBtn').addEventListener('click', () => checkUpdates(true));
+  window.api.version().then((v) => { $('#verLabel').textContent = v; });
+  setTimeout(() => checkUpdates(false), 2500);
 
   // ---------- start ----------
   window.api.getSettings().then((s) => {

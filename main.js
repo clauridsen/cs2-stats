@@ -3,6 +3,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const updater = require('./updater');
 
 const LEETIFY = 'https://api-public.cs-prod.leetify.com';
 const STEAM = 'https://api.steampowered.com';
@@ -208,6 +209,12 @@ ipcMain.handle('stats:load', async (_e, input) => {
   try { return await loadAll(input); }
   catch (e) { return { ok: false, error: e.message || String(e) }; }
 });
+ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('update:check', async () => {
+  try { return await updater.check(); }
+  catch (e) { return { ok: false, error: e.message || String(e) }; }
+});
+ipcMain.handle('update:install', (e) => updater.downloadAndInstall((p) => { if (!e.sender.isDestroyed()) e.sender.send('update:progress', p); }));
 ipcMain.handle('open:external', (_e, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 
 app.whenReady().then(() => {
