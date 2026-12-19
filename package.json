@@ -2,19 +2,32 @@
   "name": "cs2-stats",
   "productName": "CS2 Stats",
   "version": "1.6.1",
-  "description": "Se dine CS2-statistikker lokalt i et vindue (data fra Leetify og Steam)",
+  "description": "Desktop app for Windows that shows your Counter-Strike 2 stats from Leetify and Steam",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clauridsen/cs2-stats.git"
+  },
   "main": "main.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "electron .",
     "demo": "electron . --demo",
-    "dist": "electron-builder --win nsis --config electron-builder.config.js",
-    "pack:win": "electron-builder --win dir --config electron-builder.config.js"
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pack": "electron-builder --win dir --config electron-builder.config.js"
   },
   "author": "Christian",
   "license": "MIT",
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "electron": "^45.8.0",
     "electron-builder": "^26.18.0",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
     "resedit": "^2.0.3"
   }
 }

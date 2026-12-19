@@ -1,11 +1,11 @@
-# Bygger installationsprogrammet på Windows og opretter en GitHub-udgivelse,
-# når versionen i package.json ændres på main. Appens opdateringsknap henter herfra.
-name: Byg og udgiv
+# Builds the Windows installer and publishes a GitHub release whenever the version in
+# package.json changes on main. The app's update check reads these releases.
+name: Release
 
 on:
   push:
     branches: [main]
-    paths: ['package.json']
+    paths: [package.json]
   workflow_dispatch:
 
 permissions:
@@ -21,52 +21,52 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Find version og tjek om den allerede er udgivet
-        id: v
+      - name: Read version and check for an existing release
+        id: version
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          "version=$ver" >> $env:GITHUB_OUTPUT
-          gh release view "v$ver" *> $null
-          if ($LASTEXITCODE -eq 0) { "exists=true" >> $env:GITHUB_OUTPUT; Write-Host "v$ver findes allerede – springer over" }
-          else { "exists=false" >> $env:GITHUB_OUTPUT }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "number=$version" >> $env:GITHUB_OUTPUT
+          gh release view "v$version" *> $null
+          $exists = if ($LASTEXITCODE -eq 0) { 'true' } else { 'false' }
+          "exists=$exists" >> $env:GITHUB_OUTPUT
           exit 0
 
       - uses: actions/setup-node@v4
-        if: steps.v.outputs.exists == 'false'
+        if: steps.version.outputs.exists == 'false'
         with:
           node-version: 20
           cache: npm
 
-      - name: Installer afhængigheder
-        if: steps.v.outputs.exists == 'false'
+      - name: Install dependencies
+        if: steps.version.outputs.exists == 'false'
         run: npm ci
 
-      - name: Byg app (electron-builder)
-        if: steps.v.outputs.exists == 'false'
-        run: npx electron-builder --win dir --config electron-builder.config.js
+      - name: Package app
+        if: steps.version.outputs.exists == 'false'
+        run: npm run pack
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
-      - name: Byg installationsprogram (NSIS)
-        if: steps.v.outputs.exists == 'false'
+      - name: Build installer
+        if: steps.version.outputs.exists == 'false'
         shell: pwsh
         run: |
-          $mk = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
-          if (-not (Test-Path $mk)) { choco install nsis -y --no-progress; $mk = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe' }
-          & $mk /V2 "/DVERSION=${{ steps.v.outputs.version }}" build\installer.nsi
-          if ($LASTEXITCODE -ne 0) { throw "makensis fejlede" }
-          Get-ChildItem dist\*.exe | Format-Table Name, Length
+          $makensis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
+          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
+          & $makensis /V2 "/DVERSION=${{ steps.version.outputs.number }}" build\installer.nsi
+          if ($LASTEXITCODE -ne 0) { throw 'makensis failed' }
 
-      - name: Opret udgivelse
-        if: steps.v.outputs.exists == 'false'
+      - name: Publish release
+        if: steps.version.outputs.exists == 'false'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $ver = '${{ steps.v.outputs.version }}'
-          $notes = "release-notes\$ver.md"
-          if (-not (Test-Path $notes)) { "CS2 Stats $ver" | Set-Content -Encoding utf8 notes.md; $notes = 'notes.md' }
-          gh release create "v$ver" "dist\CS2-Stats-Setup-$ver.exe" --title "CS2 Stats $ver" --notes-file $notes --target $env:GITHUB_SHA
+          $version = '${{ steps.version.outputs.number }}'
+          $notes = "release-notes\$version.md"
+          if (-not (Test-Path $notes)) { "CS2 Stats $version" | Set-Content -Encoding utf8 $notes }
+          gh release create "v$version" "dist\CS2-Stats-Setup-$version.exe" `
+            --title "CS2 Stats $version" --notes-file $notes --target $env:GITHUB_SHA

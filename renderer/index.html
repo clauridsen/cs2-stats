@@ -1,93 +1,137 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="da">
-<head>
-  <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'">
-  <title>CS2 Stats</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand"><span class="logo">CS2</span><span class="brand-name">Stats</span></div>
-    <div class="top-actions">
-      <button id="backBtn" class="btn hidden" title="Tilbage til din egen profil">← Min profil</button>
-      <span id="viewing" class="viewing hidden"></span>
-    </div>
-    <div class="spacer"></div>
-    <button id="refreshBtn" class="icon-btn hidden" title="Opdater stats" aria-label="Opdater">
-      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
-    </button>
-    <button id="settingsBtn" class="icon-btn" title="Indstillinger" aria-label="Indstillinger">
-      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
-    </button>
-  </header>
-
-  <main id="main">
-    <section id="updateBanner" class="update-banner hidden"></section>
-    <section id="playerHeader" class="player-header hidden"></section>
-
-    <section id="panel" class="panel hidden">
-      <div class="filterbar">
-        <label class="pill select"><select id="sourceSel"></select></label>
-        <label class="pill select"><select id="limitSel">
-          <option value="all">Alle kampe</option>
-          <option value="10">Seneste 10</option>
-          <option value="25">Seneste 25</option>
-          <option value="50">Seneste 50</option>
-        </select></label>
-        <label class="pill select"><select id="mapSel"></select></label>
-        <span id="filterInfo" class="filter-info"></span>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'"
+    />
+    <title>CS2 Stats</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><span class="logo">CS2</span><span class="brand-name">Stats</span></div>
+      <div class="top-actions">
+        <button id="backBtn" class="btn hidden" title="Tilbage til din egen profil">
+          ← Min profil
+        </button>
+        <span id="viewing" class="viewing hidden"></span>
       </div>
-      <nav class="tabs" id="tabs">
-        <button data-tab="stats" class="active">Stats</button>
-        <button data-tab="graphs">Graphs</button>
-        <button data-tab="weapons">Weapons</button>
-        <button data-tab="maps">Maps</button>
-        <button data-tab="matches">Matches</button>
-        <button data-tab="played">Played With</button>
-        <button data-tab="compare">Sammenlign</button>
-      </nav>
-      <div id="tabContent" class="tab-content"></div>
-    </section>
+      <div class="spacer"></div>
+      <button id="refreshBtn" class="icon-btn hidden" title="Opdater stats" aria-label="Opdater">
+        <svg viewBox="0 0 24 24" width="20" height="20">
+          <path
+            fill="currentColor"
+            d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"
+          />
+        </svg>
+      </button>
+      <button id="settingsBtn" class="icon-btn" title="Indstillinger" aria-label="Indstillinger">
+        <svg viewBox="0 0 24 24" width="20" height="20">
+          <path
+            fill="currentColor"
+            d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
+            transform="translate(-1 0)"
+          />
+        </svg>
+      </button>
+    </header>
 
-    <section id="status" class="status"></section>
-  </main>
+    <main id="main">
+      <section id="updateBanner" class="update-banner hidden"></section>
+      <section id="playerHeader" class="player-header hidden"></section>
 
-  <footer class="footer">
-    <span>Data Provided by Leetify · Våbenstatistik fra Steam Web API</span>
-    <span id="warnings" class="warn-text"></span>
-  </footer>
+      <section id="panel" class="panel hidden">
+        <div class="filterbar">
+          <label class="pill select"><select id="sourceSel"></select></label>
+          <label class="pill select"
+            ><select id="limitSel">
+              <option value="all">Alle kampe</option>
+              <option value="10">Seneste 10</option>
+              <option value="25">Seneste 25</option>
+              <option value="50">Seneste 50</option>
+            </select></label
+          >
+          <label class="pill select"><select id="mapSel"></select></label>
+          <span id="filterInfo" class="filter-info"></span>
+        </div>
+        <nav class="tabs" id="tabs">
+          <button data-tab="stats" class="active">Stats</button>
+          <button data-tab="graphs">Graphs</button>
+          <button data-tab="weapons">Weapons</button>
+          <button data-tab="maps">Maps</button>
+          <button data-tab="matches">Matches</button>
+          <button data-tab="played">Played With</button>
+          <button data-tab="compare">Sammenlign</button>
+        </nav>
+        <div id="tabContent" class="tab-content"></div>
+      </section>
 
-  <dialog id="settingsDlg">
-    <form method="dialog" id="settingsForm">
-      <h2>Indstillinger</h2>
-      <label>Dit Steam ID eller link til din Steam-profil
-        <input id="myIdInput" type="text" spellcheck="false" autocomplete="off" placeholder="7656119… eller https://steamcommunity.com/profiles/…">
-      </label>
-      <p class="hint">Det er din egen profil, som appen åbner med. Find dit ID ved at åbne din profil i Steam og kopiere adressen.</p>
-      <p class="muted" style="margin-top:18px">API-nøglerne er valgfrie og gemmes kun på din egen computer.</p>
-      <label>Leetify API-nøgle <span class="muted">(giver højere grænser)</span>
-        <input id="leetifyKey" type="password" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-      </label>
-      <p class="hint">Hent en gratis nøgle på <a href="https://leetify.com/app/developer" target="_blank">leetify.com/app/developer</a></p>
-      <label>Steam Web API-nøgle <span class="muted">(kræves til Weapons-fanen og avatarer)</span>
-        <input id="steamKey" type="password" autocomplete="off" placeholder="32 tegn">
-      </label>
-      <p class="hint">Hent en gratis nøgle på <a href="https://steamcommunity.com/dev/apikey" target="_blank">steamcommunity.com/dev/apikey</a>. Skriv fx <code>localhost</code> som domæne. Del aldrig nøglen med andre.</p>
-      <div class="upd-sec">
-        <h3>Opdateringer</h3>
-        <div class="upd-row"><span>Du har version <b id="verLabel">–</b></span>
-          <button type="button" id="checkUpdBtn" class="btn">Søg efter opdatering</button></div>
-        <div id="updStatus" class="hint"></div>
-      </div>
-      <div class="dlg-actions">
-        <button value="cancel" class="btn">Annuller</button>
-        <button id="saveSettings" value="save" class="btn primary">Gem</button>
-      </div>
-    </form>
-  </dialog>
+      <section id="status" class="status"></section>
+    </main>
 
-  <script src="charts.js"></script>
-  <script src="app.js"></script>
-</body>
+    <footer class="footer">
+      <span>Data Provided by Leetify · Våbenstatistik fra Steam Web API</span>
+      <span id="warnings" class="warn-text"></span>
+    </footer>
+
+    <dialog id="settingsDlg">
+      <form method="dialog" id="settingsForm">
+        <h2>Indstillinger</h2>
+        <label
+          >Dit Steam ID eller link til din Steam-profil
+          <input
+            id="myIdInput"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="7656119… eller https://steamcommunity.com/profiles/…"
+          />
+        </label>
+        <p class="hint">
+          Det er din egen profil, som appen åbner med. Find dit ID ved at åbne din profil i Steam og
+          kopiere adressen.
+        </p>
+        <p class="muted spaced">API-nøglerne er valgfrie og gemmes kun på din egen computer.</p>
+        <label
+          >Leetify API-nøgle <span class="muted">(giver højere grænser)</span>
+          <input
+            id="leetifyKey"
+            type="password"
+            autocomplete="off"
+            placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+          />
+        </label>
+        <p class="hint">
+          Hent en gratis nøgle på
+          <a href="https://leetify.com/app/developer" target="_blank">leetify.com/app/developer</a>
+        </p>
+        <label
+          >Steam Web API-nøgle <span class="muted">(kræves til Weapons-fanen og avatarer)</span>
+          <input id="steamKey" type="password" autocomplete="off" placeholder="32 tegn" />
+        </label>
+        <p class="hint">
+          Hent en gratis nøgle på
+          <a href="https://steamcommunity.com/dev/apikey" target="_blank"
+            >steamcommunity.com/dev/apikey</a
+          >. Skriv fx <code>localhost</code> som domæne. Del aldrig nøglen med andre.
+        </p>
+        <div class="upd-sec">
+          <h3>Opdateringer</h3>
+          <div class="upd-row">
+            <span>Du har version <b id="verLabel">–</b></span>
+            <button type="button" id="checkUpdBtn" class="btn">Søg efter opdatering</button>
+          </div>
+          <div id="updStatus" class="hint"></div>
+        </div>
+        <div class="dlg-actions">
+          <button value="cancel" class="btn">Annuller</button>
+          <button id="saveSettings" value="save" class="btn primary">Gem</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
 </html>

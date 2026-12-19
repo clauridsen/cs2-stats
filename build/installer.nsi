@@ -1,18 +1,18 @@
-; CS2 Stats – Windows-installationsprogram (NSIS)
-; Bygges med:  makensis -DVERSION=1.1.1 build/installer.nsi
+; CS2 Stats installer.
+; Build after `npm run pack`:  makensis -DVERSION=x.y.z build/installer.nsi
 ;
-; Placering:
-;  - Administrator  -> C:\Program Files\CS2 Stats  (alle brugere, genveje for alle)
-;  - Almindelig bruger -> C:\CS2Stats            (kun denne bruger)
-; Mappen kan altid ændres i guiden. Stille installation: /S  (mappe: /D=C:\sti)
+; Default location:
+;   administrators -> C:\Program Files\CS2 Stats (all users)
+;   standard users -> C:\CS2Stats (current user only)
+; Silent install: /S, optionally /D=<folder>. /RELAUNCH starts the app afterwards.
 
 Unicode true
 SetCompressor /SOLID lzma
-RequestExecutionLevel highest   ; beder om administrator, hvis brugeren er administrator
+RequestExecutionLevel highest  ; elevate only when the user is an administrator
 ManifestDPIAware true
 
 !ifndef VERSION
-  !define VERSION "1.1.1"
+  !define VERSION "0.0.0"
 !endif
 !define APPNAME "CS2 Stats"
 !define EXENAME "CS2 Stats.exe"
@@ -79,14 +79,14 @@ Function .onInit
     StrCpy $ModeText "Programmet installeres kun for din bruger (administratorrettigheder er ikke nødvendige)."
   ${EndIf}
 
-  ; Standardmappe – medmindre /D= er angivet på kommandolinjen
+  ; Pick the default folder unless /D= was given on the command line
   ${If} $INSTDIR == "C:\CS2Stats"
-    ; Tidligere installation? Brug samme mappe ved opdatering
+    ; When updating, reuse the folder of the existing installation
     ReadRegStr $1 HKLM "${UNINSTKEY}" "InstallLocation"
     ${If} $1 == ""
       ReadRegStr $1 HKCU "${UNINSTKEY}" "InstallLocation"
     ${EndIf}
-    ; Ignorer den gamle standardplacering fra 1.1.0 (AppData\Local\Programs)
+    ; Ignore the AppData location used up to version 1.1.0
     ${StrStr} $2 $1 "\AppData\"
     ${If} $2 != ""
       StrCpy $1 ""
@@ -99,7 +99,7 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
-; Tjek at mappen kan skrives til (fx Program Files uden administrator)
+; Refuse folders the user cannot write to (e.g. Program Files without admin rights)
 Function CheckDir
   ClearErrors
   CreateDirectory "$INSTDIR"
@@ -113,7 +113,7 @@ Function CheckDir
 FunctionEnd
 
 Function LaunchApp
-  ; Start appen som den indloggede bruger, ikke som administrator
+  ; Start through Explorer so the app runs as the user, not elevated
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXENAME}"'
 FunctionEnd
 
@@ -127,13 +127,13 @@ Section "Install"
   WriteUninstaller "$INSTDIR\${UNINSTEXE}"
   WriteINIStr "$INSTDIR\install.ini" "Install" "AllUsers" "$IsAdmin"
 
-  ; Genveje (for alle brugere eller kun denne bruger)
+  ; Shortcuts for all users or the current user, depending on SetShellVarContext
   CreateShortCut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\icon.ico" 0
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
   CreateShortCut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\icon.ico" 0
   CreateShortCut "$SMPROGRAMS\${APPNAME}\Afinstaller ${APPNAME}.lnk" "$INSTDIR\${UNINSTEXE}"
 
-  ; Vis i "Apps og funktioner"
+  ; Register in Settings > Apps
   !macro WriteUninst ROOT
     WriteRegStr ${ROOT} "${UNINSTKEY}" "DisplayName" "${APPNAME}"
     WriteRegStr ${ROOT} "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
@@ -153,7 +153,7 @@ Section "Install"
     !insertmacro WriteUninst HKCU
   ${EndIf}
 
-  ; Opdatering fra appen: /S /RELAUNCH -> start appen igen som den almindelige bruger
+  ; In-app updates run /S /RELAUNCH: start the app again afterwards
   ${GetParameters} $R0
   ClearErrors
   ${GetOptions} $R0 "/RELAUNCH" $R1
@@ -191,5 +191,5 @@ Section "Uninstall"
     DeleteRegKey HKCU "${UNINSTKEY}"
   ${EndIf}
   RMDir /r "$INSTDIR"
-  ; Indstillinger (API-nøgler, venneliste) i %APPDATA%\cs2-stats bevares bevidst
+  ; Settings in %APPDATA%\cs2-stats are kept on purpose
 SectionEnd
