@@ -37,7 +37,7 @@ function build(me) {
       const hs = Math.round(k * (0.35 + r() * 0.3));
       const dmg = Math.round(k * (88 + r() * 25) + r() * 300);
       stats.push({
-        steam64_id: sid, name, mvps: Math.floor(r() * 5), preaim: 8 + r() * 8, reaction_time: 0.5 + r() * 0.3,
+        steam64_id: sid, name, mvps: Math.floor(r() * 5), preaim: 8 + r() * 8, reaction_time: 0.5 + r() * 0.3, spray_accuracy: 0.25 + r() * 0.2, counter_strafing_shots_good_ratio: 0.65 + r() * 0.25,
         accuracy: 0.15 + r() * 0.1, accuracy_enemy_spotted: 0.25 + r() * 0.15, accuracy_head: 0.15 + r() * 0.15,
         shots_fired: 300 + Math.floor(r() * 300), shots_hit_foe: 80, shots_hit_foe_head: 20, flashbang_thrown: Math.floor(r() * 12),
         flashbang_hit_foe: Math.floor(r() * 10), flash_assist: Math.floor(r() * 3), he_thrown: Math.floor(r() * 6), smoke_thrown: Math.floor(r() * 10), molotov_thrown: Math.floor(r() * 6),

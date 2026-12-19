@@ -192,6 +192,24 @@
     </div>`;
   }
 
+  // ---------- AIM ----------
+  // Time to Damage = Leetifys reaction_time (API'et leverer sekunder pr. kamp og ms i profilen)
+  const ttdMs = (v) => (Number.isFinite(v) && v > 0 ? (v < 10 ? v * 1000 : v) : NaN);
+  const meanOf = (arr) => { const f = arr.filter(Number.isFinite); return f.length ? f.reduce((x, y) => x + y, 0) / f.length : NaN; };
+  function aimStats(list, profileStats = {}) {
+    const rows = list.map((m) => m.my);
+    const pick = (fn, fallback) => { const v = meanOf(rows.map(fn)); return Number.isFinite(v) ? v : fallback; };
+    return {
+      ttd: pick((r) => ttdMs(r.reaction_time ?? r.reaction_time_ms), ttdMs(profileStats.reaction_time_ms)),
+      preaim: pick((r) => r.preaim, profileStats.preaim),
+      head: pick((r) => pctv(r.accuracy_head), pctv(profileStats.accuracy_head)),
+      spray: pick((r) => pctv(r.spray_accuracy), pctv(profileStats.spray_accuracy)),
+      strafe: pick((r) => pctv(r.counter_strafing_shots_good_ratio), pctv(profileStats.counter_strafing_good_shots_ratio)),
+      spotted: pick((r) => pctv(r.accuracy_enemy_spotted), pctv(profileStats.accuracy_enemy_spotted)),
+      fromMatches: rows.some((r) => Number.isFinite(r.reaction_time ?? r.reaction_time_ms)),
+    };
+  }
+
   // ---------- STATS ----------
   function tabStats() {
     const list = filtered();
@@ -213,6 +231,19 @@
       </div>
       ${list.length ? `<div class="section-title">Seneste form</div><div>${form}</div>` : ''}
       ${perfCard()}
+      ${(() => {
+        const am = aimStats(list, st);
+        const atile = (lbl, val, sub, hint) => `<div class="tile" title="${esc(hint)}"><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
+        return `<div class="section-title">Aim <span style="text-transform:none;letter-spacing:0;font-weight:400">– ${am.fromMatches ? 'gennemsnit for de valgte kampe' : 'Leetify-gennemsnit for dine seneste kampe'}</span></div>
+        <div class="grid g6">
+          ${atile('Time to Damage', Number.isFinite(am.ttd) ? num(am.ttd, 0) + ' ms' : '–', 'Lavere er bedre', 'Tid fra en fjende bliver synlig, til du gør skade')}
+          ${atile('Crosshair placement', Number.isFinite(am.preaim) ? num(am.preaim, 1) + '°' : '–', 'Lavere er bedre', 'Hvor mange grader du skal flytte sigtet, når en fjende dukker op')}
+          ${atile('Headshot-præcision', Number.isFinite(am.head) ? num(am.head, 1) + ' %' : '–', 'Træf i hovedet', 'Andel af dine træf, der rammer hovedet')}
+          ${atile('Spray-præcision', Number.isFinite(am.spray) ? num(am.spray, 1) + ' %' : '–', 'Efter første skud', 'Træfprocent i sprays')}
+          ${atile('Counter-strafing', Number.isFinite(am.strafe) ? num(am.strafe, 1) + ' %' : '–', 'Skud stillestående', 'Andel af skud, hvor du stod stille')}
+          ${atile('Præcision (fjende set)', Number.isFinite(am.spotted) ? num(am.spotted, 1) + ' %' : '–', 'Når fjenden er synlig', 'Træfprocent, når en fjende er synlig')}
+        </div>`;
+      })()}
       <div class="section-title">Spillestil <span style="text-transform:none;letter-spacing:0;font-weight:400">– Leetify-gennemsnit for dine seneste kampe</span></div>
       <div class="grid g3">
         <div class="box"><h3>Skills (0–100)</h3>
@@ -222,14 +253,13 @@
           ${kv('CT rating', `<span class="${ratingCls(rel(rt.ct_leetify))}">${signed(rel(rt.ct_leetify))}</span>`)}
           ${kv('T rating', `<span class="${ratingCls(rel(rt.t_leetify))}">${signed(rel(rt.t_leetify))}</span>`)}
         </div>
-        <div class="box"><h3>Skydning</h3>
-          ${kv('Præcision (fjende set)', pct(st.accuracy_enemy_spotted))}
-          ${kv('Headshot-præcision', pct(st.accuracy_head))}
-          ${kv('Spray-præcision', pct(st.spray_accuracy))}
-          ${kv('Counter-strafing', pct(st.counter_strafing_good_shots_ratio))}
-          ${kv('Crosshair placement', Number.isFinite(st.preaim) ? num(st.preaim, 1) + '°' : '–')}
-          ${kv('Reaktionstid', Number.isFinite(st.reaction_time_ms) ? num(st.reaction_time_ms, 0) + ' ms' : '–')}
-          ${kv('Opening duel CT / T', `${pct(st.ct_opening_duel_success_percentage, 0)} / ${pct(st.t_opening_duel_success_percentage, 0)}`)}
+        <div class="box"><h3>Dueller</h3>
+          ${kv('Opening duel vundet (CT)', pct(st.ct_opening_duel_success_percentage, 0))}
+          ${kv('Opening duel vundet (T)', pct(st.t_opening_duel_success_percentage, 0))}
+          ${kv('Aggressive openings lykkedes (CT)', pct(st.ct_opening_aggression_success_rate, 0))}
+          ${kv('Aggressive openings lykkedes (T)', pct(st.t_opening_aggression_success_rate, 0))}
+          ${kv('Trade-muligheder pr. runde', num(st.trade_kill_opportunities_per_round, 2))}
+          ${kv('Flash førte til kill', pct(st.flashbang_leading_to_kill, 0))}
         </div>
         <div class="box"><h3>Utility & trades</h3>
           ${kv('Flashes kastet pr. kamp', num(st.flashbang_thrown, 1))}
@@ -264,6 +294,7 @@
       ${box('K/D', num(a.kd, 2), Charts.lineChart(pts((m) => (m.d ? m.k / m.d : m.k)), { color: '#a855f7', fmt: (v) => v.toFixed(2) }))}
       ${box('ADR', num(a.adr, 1), Charts.lineChart(pts((m) => m.adr), { color: '#f59e0b', fmt: (v) => v.toFixed(0) }))}
       ${box('HS %', num(a.hs, 1) + ' %', Charts.lineChart(pts((m) => m.hs), { color: '#06b6d4', fmt: (v) => v.toFixed(0) + '%', clamp: [0, 100] }))}
+      ${(() => { const p = pts((m) => ttdMs(m.my.reaction_time ?? m.my.reaction_time_ms)); return p.filter((x) => Number.isFinite(x.v)).length >= 2 ? box('Time to Damage (lavere er bedre)', num(aimStats(list).ttd, 0) + ' ms', Charts.lineChart(p, { color: '#f472b6', fmt: (v) => v.toFixed(0) + ' ms' })) : ''; })()}
       ${box('Win rate (rullende, 10 kampe)', num(a.wr, 0) + ' %', Charts.lineChart(roll, { color: '#22c55e', fmt: (v) => v.toFixed(0) + '%', avg: false, clamp: [0, 100] }))}
       ${prem.length >= 2 ? box('Premier rating', num(prem[prem.length - 1].v), Charts.lineChart(prem, { color: premierColor(prem[prem.length - 1].v), fmt: (v) => num(v), avg: false })) : ''}
     </div>`;
@@ -622,7 +653,7 @@
       ['Spray-præcision', (P) => pctv(st(P).spray_accuracy), (v) => num(v, 1) + ' %', 'high'],
       ['Counter-strafing', (P) => pctv(st(P).counter_strafing_good_shots_ratio), (v) => num(v, 1) + ' %', 'high'],
       ['Crosshair placement', (P) => st(P).preaim, (v) => num(v, 1) + '°', 'low'],
-      ['Reaktionstid', (P) => st(P).reaction_time_ms, (v) => num(v, 0) + ' ms', 'low'],
+      ['Time to Damage', (P) => aimStats(filtered({ list: P.matches }), st(P)).ttd, (v) => num(v, 0) + ' ms', 'low'],
       ['Utility & trades'],
       ['Fjender blindet pr. flash', (P) => st(P).flashbang_hit_foe_per_flashbang, (v) => num(v, 2), 'high'],
       ['HE-skade (gns.)', (P) => st(P).he_foes_damage_avg, (v) => num(v, 1), 'high'],
