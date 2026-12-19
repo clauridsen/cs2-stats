@@ -1,7 +1,7 @@
 {
   "name": "cs2-stats",
   "productName": "CS2 Stats",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Se dine CS2-statistikker lokalt i et vindue (data fra Leetify og Steam)",
   "main": "main.js",
   "scripts": {

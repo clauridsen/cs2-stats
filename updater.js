@@ -33,7 +33,7 @@ async function check() {
     return { ok: true, ...lastInfo };
   }
   const r = await fetch(LATEST, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'CS2-Stats-Desktop' } });
-  if (r.status === 404) return { ok: true, current, latest: null, available: false, note: 'Der er ingen udgivelser på GitHub endnu (eller repoet er privat).' };
+  if (r.status === 404) return { ok: true, current, latest: null, available: false, note: 'Der blev ikke fundet nogen udgivelser på GitHub. Prøv igen senere.' };
   if (r.status === 403 || r.status === 429) throw new Error('GitHub begrænser antallet af opslag lige nu. Prøv igen om lidt.');
   if (!r.ok) throw new Error(`GitHub svarede med fejl ${r.status}.`);
   const j = await r.json();
